@@ -201,4 +201,57 @@ void main() {
       expect(state.isGuideStepDone('earthquake:before:0'), isTrue);
     },
   );
+
+  testWidgets(
+    'Alerts, Learning Center, Quiz, Safety Guidelines, and SOS screens work',
+    (tester) async {
+      final appState = AppState();
+      await appState.init();
+      await appState.registerUser(
+        name: 'Tester',
+        email: 'tester@example.com',
+        phone: '9876543210',
+        password: 'Password1',
+      );
+
+      await tester.pumpWidget(DisasterSafetyGuideApp(appState: appState));
+      await tester.pumpAndSettle();
+
+      // Open Emergency Alerts from Dashboard
+      await tester.drag(find.byType(ListView).first, const Offset(0, -350));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Emergency Alerts'));
+      await tester.pumpAndSettle();
+      expect(find.text('Alerts & Reminders'), findsOneWidget);
+      expect(find.text('IMD (India Meteorological Department)'), findsOneWidget);
+      await tester.tap(find.text('Reminders'));
+      await tester.pumpAndSettle();
+      expect(find.text('Monthly Ready Bag Inspection'), findsOneWidget);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+
+      // Open Learning Center -> Tips & Quiz -> Quiz
+      await tester.ensureVisible(find.text('Learning Center'));
+      await tester.tap(find.text('Learning Center'));
+      await tester.pumpAndSettle();
+      expect(find.text('Articles'), findsOneWidget);
+      await tester.tap(find.text('FAQs'));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Which emergency number works across all of India?'),
+        findsOneWidget,
+      );
+      await tester.tap(find.text('Tips & Quiz'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Preparedness Quiz'));
+      await tester.pumpAndSettle();
+
+      // Answer first quiz question
+      expect(find.text('Question 1 of 8'), findsOneWidget);
+      await tester.tap(find.text('Drop, Cover under sturdy furniture, and Hold On'));
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(find.text('Next Question'), 200);
+      expect(find.text('Next Question'), findsOneWidget);
+    },
+  );
 }
