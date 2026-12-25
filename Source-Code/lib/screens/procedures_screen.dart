@@ -4,6 +4,7 @@ import '../data/quiz_data.dart';
 import '../models/safety_procedure.dart';
 import '../state/app_state.dart';
 import '../theme/app_theme.dart';
+import 'fire_safety_screen.dart';
 import 'quiz_screen.dart';
 
 class ProceduresScreen extends StatelessWidget {
@@ -215,6 +216,37 @@ class ProceduresScreen extends StatelessWidget {
                 ],
               ),
             ),
+          ),
+        ),
+        const SizedBox(height: 12),
+        Card(
+          clipBehavior: Clip.antiAlias,
+          child: ListTile(
+            onTap: () {
+              Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const FireSafetyScreen()),
+              );
+            },
+            leading: Container(
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: AppTheme.emergencyRed.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: const Icon(
+                Icons.local_fire_department_rounded,
+                color: AppTheme.emergencyRed,
+              ),
+            ),
+            title: const Text(
+              'Fire Safety & Evacuation Guidelines',
+              style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14.5),
+            ),
+            subtitle: const Text(
+              'Prevention, smoke safety, fire alarms & 101/112 helplines',
+              style: TextStyle(fontSize: 12.5),
+            ),
+            trailing: const Icon(Icons.chevron_right_rounded),
           ),
         ),
         const SizedBox(height: 20),
