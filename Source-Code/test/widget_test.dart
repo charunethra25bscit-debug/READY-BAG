@@ -106,4 +106,48 @@ void main() {
 
     expect(state.readinessScore, greaterThan(baseScore));
   });
+
+  test(
+    'AppState registers user, hashes password, logs out, logs in, and resets password',
+    () async {
+      final state = AppState();
+      await state.init();
+
+      expect(state.isLoggedIn, isFalse);
+      await state.registerUser(
+        name: 'Aarav Patel',
+        email: 'aarav@example.com',
+        phone: '9876543210',
+        password: 'SafePass123',
+      );
+      expect(state.isLoggedIn, isTrue);
+      expect(state.userName, 'Aarav Patel');
+
+      await state.logout();
+      expect(state.isLoggedIn, isFalse);
+
+      expect(
+        await state.login(email: 'aarav@example.com', password: 'WrongPass1'),
+        isFalse,
+      );
+      expect(
+        await state.login(email: 'aarav@example.com', password: 'SafePass123'),
+        isTrue,
+      );
+      expect(state.isLoggedIn, isTrue);
+
+      await state.logout();
+      expect(
+        await state.resetPassword(
+          email: 'aarav@example.com',
+          newPassword: 'NewPass456',
+        ),
+        isTrue,
+      );
+      expect(
+        await state.login(email: 'aarav@example.com', password: 'NewPass456'),
+        isTrue,
+      );
+    },
+  );
 }

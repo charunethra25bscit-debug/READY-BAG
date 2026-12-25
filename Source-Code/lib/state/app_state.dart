@@ -1,3 +1,5 @@
+import 'dart:convert';
+import 'package:crypto/crypto.dart';
 import 'package:material_ui/material_ui.dart';
 import '../data/default_contacts_data.dart';
 import '../data/default_kit_data.dart';
@@ -21,6 +23,8 @@ class AppState extends ChangeNotifier {
   List<EmergencyContact> _personalContacts = [];
   FamilyPlan _familyPlan = const FamilyPlan();
   int _bestQuizScore = 0;
+  Map<String, String>? _userProfile;
+  bool _isLoggedIn = false;
 
   bool get isLoaded => _isLoaded;
   ThemeMode get themeMode => _themeMode;
@@ -32,6 +36,9 @@ class AppState extends ChangeNotifier {
       List.unmodifiable(_personalContacts);
   FamilyPlan get familyPlan => _familyPlan;
   int get bestQuizScore => _bestQuizScore;
+  bool get isLoggedIn => _isLoggedIn;
+  String? get userName => _userProfile?['name'];
+  String? get userEmail => _userProfile?['email'];
 
   int get packedKitCount => _kitItems.where((i) => i.isChecked).length;
   double get kitProgress =>
@@ -87,6 +94,8 @@ class AppState extends ChangeNotifier {
     _personalContacts = await _storage.loadPersonalContacts();
     _familyPlan = await _storage.loadFamilyPlan();
     _bestQuizScore = await _storage.loadBestQuizScore();
+    _userProfile = await _storage.loadUserProfile();
+    _isLoggedIn = await _storage.loadIsLoggedIn();
 
     _isLoaded = true;
     notifyListeners();
@@ -206,6 +215,64 @@ class AppState extends ChangeNotifier {
     }
   }
 
+  String _hashPassword(String password) {
+    return sha256.convert(utf8.encode(password)).toString();
+  }
+
+  Future<void> registerUser({
+    required String name,
+    required String email,
+    required String phone,
+    required String password,
+  }) async {
+    _userProfile = {
+      'name': name.trim(),
+      'email': email.trim().toLowerCase(),
+      'phone': phone.trim(),
+      'passwordHash': _hashPassword(password),
+    };
+    _isLoggedIn = true;
+    notifyListeners();
+    await _storage.saveUserProfile(_userProfile!);
+    await _storage.saveIsLoggedIn(true);
+  }
+
+  Future<bool> login({required String email, required String password}) async {
+    if (_userProfile == null) return false;
+    final storedEmail = _userProfile!['email'] ?? '';
+    final storedHash = _userProfile!['passwordHash'] ?? '';
+    if (storedEmail == email.trim().toLowerCase() &&
+        storedHash == _hashPassword(password)) {
+      _isLoggedIn = true;
+      notifyListeners();
+      await _storage.saveIsLoggedIn(true);
+      return true;
+    }
+    return false;
+  }
+
+  Future<bool> resetPassword({
+    required String email,
+    required String newPassword,
+  }) async {
+    if (_userProfile == null) return false;
+    final storedEmail = _userProfile!['email'] ?? '';
+    if (storedEmail != email.trim().toLowerCase()) return false;
+    _userProfile = {
+      ..._userProfile!,
+      'passwordHash': _hashPassword(newPassword),
+    };
+    notifyListeners();
+    await _storage.saveUserProfile(_userProfile!);
+    return true;
+  }
+
+  Future<void> logout() async {
+    _isLoggedIn = false;
+    notifyListeners();
+    await _storage.saveIsLoggedIn(false);
+  }
+
   Future<void> resetAllData() async {
     _themeMode = ThemeMode.system;
     _kitItems = createDefaultKitItems();
@@ -214,6 +281,8 @@ class AppState extends ChangeNotifier {
     _personalContacts = [];
     _familyPlan = const FamilyPlan();
     _bestQuizScore = 0;
+    _userProfile = null;
+    _isLoggedIn = false;
     notifyListeners();
     await _storage.clearAll();
   }

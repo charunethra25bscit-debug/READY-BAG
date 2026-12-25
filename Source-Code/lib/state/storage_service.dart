@@ -12,6 +12,8 @@ class StorageService {
   static const _keyContacts = 'dsg_personal_contacts';
   static const _keyFamilyPlan = 'dsg_family_plan';
   static const _keyBestQuizScore = 'dsg_best_quiz_score';
+  static const _keyUserProfile = 'dsg_user_profile';
+  static const _keyIsLoggedIn = 'dsg_is_logged_in';
 
   SharedPreferences? _prefs;
 
@@ -101,6 +103,29 @@ class StorageService {
   Future<void> saveBestQuizScore(int score) async {
     final prefs = await _getPrefs();
     await prefs.setInt(_keyBestQuizScore, score);
+  }
+
+  Future<Map<String, String>?> loadUserProfile() async {
+    final prefs = await _getPrefs();
+    final raw = prefs.getString(_keyUserProfile);
+    if (raw == null || raw.isEmpty) return null;
+    final decoded = jsonDecode(raw) as Map<String, dynamic>;
+    return decoded.map((k, v) => MapEntry(k, v.toString()));
+  }
+
+  Future<void> saveUserProfile(Map<String, String> profile) async {
+    final prefs = await _getPrefs();
+    await prefs.setString(_keyUserProfile, jsonEncode(profile));
+  }
+
+  Future<bool> loadIsLoggedIn() async {
+    final prefs = await _getPrefs();
+    return prefs.getBool(_keyIsLoggedIn) ?? false;
+  }
+
+  Future<void> saveIsLoggedIn(bool value) async {
+    final prefs = await _getPrefs();
+    await prefs.setBool(_keyIsLoggedIn, value);
   }
 
   Future<void> clearAll() async {

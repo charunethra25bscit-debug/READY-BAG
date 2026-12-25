@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'screens/home_shell.dart';
 import 'screens/welcome_screen.dart';
 import 'state/app_state.dart';
 import 'theme/app_theme.dart';
@@ -20,7 +21,9 @@ class DisasterSafetyGuideApp extends StatelessWidget {
           theme: AppTheme.light(),
           darkTheme: AppTheme.dark(),
           themeMode: appState.themeMode,
-          home: const WelcomeScreen(),
+          home: appState.isLoggedIn
+              ? const HomeShell()
+              : const WelcomeScreen(),
         ),
       ),
     );

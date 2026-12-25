@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
+import '../state/app_state.dart';
 import '../theme/app_theme.dart';
 import 'home_shell.dart';
+import 'login_screen.dart';
 
 class RegistrationScreen extends StatefulWidget {
   const RegistrationScreen({super.key});
@@ -44,9 +46,17 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
     );
   }
 
-  void _submit() {
+  Future<void> _submit() async {
     setState(() => _submittedOnce = true);
     if (!(_formKey.currentState?.validate() ?? false)) return;
+
+    await AppStateScope.of(context).registerUser(
+      name: _nameCtrl.text,
+      email: _emailCtrl.text,
+      phone: _phoneCtrl.text,
+      password: _passwordCtrl.text,
+    );
+    if (!mounted) return;
 
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
@@ -229,6 +239,27 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                           onPressed: _submit,
                           icon: const Icon(Icons.check_circle_outline_rounded),
                           label: const Text('Create Account'),
+                        ),
+                        const SizedBox(height: 12),
+                        Wrap(
+                          alignment: WrapAlignment.center,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            Text(
+                              'Already have an account? ',
+                              style: theme.textTheme.bodySmall,
+                            ),
+                            TextButton(
+                              onPressed: () {
+                                Navigator.of(context).pushReplacement(
+                                  MaterialPageRoute(
+                                    builder: (_) => const LoginScreen(),
+                                  ),
+                                );
+                              },
+                              child: const Text('Sign In'),
+                            ),
+                          ],
                         ),
                       ],
                     ),
