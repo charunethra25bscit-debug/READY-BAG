@@ -60,6 +60,12 @@ void main() {
       // Dashboard assertions
       expect(find.text('Active Emergency? Quick SOS'), findsOneWidget);
       expect(find.text('READY'), findsOneWidget);
+      expect(find.text('Emergency Bag'), findsOneWidget);
+      expect(find.text('Disaster Awareness'), findsOneWidget);
+      expect(find.text('Safety Guidelines'), findsOneWidget);
+      expect(find.text('Emergency Contacts'), findsOneWidget);
+      expect(find.text('Emergency Alerts'), findsOneWidget);
+      expect(find.text('Learning Center'), findsOneWidget);
 
       // Navigate to Guides tab
       await tester.tap(find.text('Guides'));

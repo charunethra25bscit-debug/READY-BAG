@@ -1,13 +1,16 @@
 import 'package:material_ui/material_ui.dart';
 import '../data/disasters_data.dart';
+import '../data/procedures_data.dart';
+import '../data/quiz_data.dart';
 import '../models/disaster_guide.dart';
 import '../state/app_state.dart';
 import '../theme/app_theme.dart';
 import '../widgets/disaster_card.dart';
 import '../widgets/readiness_card.dart';
 import '../widgets/section_header.dart';
+import 'alerts_screen.dart';
 import 'disaster_detail_screen.dart';
-import 'quiz_screen.dart';
+import 'learning_center_screen.dart';
 import 'sos_quick_screen.dart';
 
 class DashboardScreen extends StatelessWidget {
@@ -31,8 +34,62 @@ class DashboardScreen extends StatelessWidget {
         .where((g) => state.isBookmarked(g.id))
         .toList();
     final featured = bookmarkedList.isNotEmpty
-        ? bookmarkedList.take(3).toList()
-        : kDisasterGuides.take(3).toList();
+        ? bookmarkedList.take(2).toList()
+        : kDisasterGuides.take(2).toList();
+
+    final modules = [
+      _DashboardModuleTile(
+        icon: Icons.backpack_rounded,
+        title: 'Emergency Bag',
+        subtitle: '${state.packedKitCount}/${state.kitItems.length} packed',
+        badgeColor: AppTheme.navyPrimary,
+        onTap: () => onNavigateTab(2),
+      ),
+      _DashboardModuleTile(
+        icon: Icons.public_rounded,
+        title: 'Disaster Awareness',
+        subtitle: '${kDisasterGuides.length} hazard guides',
+        badgeColor: AppTheme.infoBlue,
+        onTap: () => onNavigateTab(1),
+      ),
+      _DashboardModuleTile(
+        icon: Icons.health_and_safety_rounded,
+        title: 'Safety Guidelines',
+        subtitle: '${kSafetyProcedures.length} action drills',
+        badgeColor: AppTheme.safeGreen,
+        onTap: () => onNavigateTab(3),
+      ),
+      _DashboardModuleTile(
+        icon: Icons.contacts_rounded,
+        title: 'Emergency Contacts',
+        subtitle:
+            '${state.systemContacts.length} helplines • ${state.personalContacts.length} saved',
+        badgeColor: const Color(0xFF0F766E),
+        onTap: () => onNavigateTab(4),
+      ),
+      _DashboardModuleTile(
+        icon: Icons.notifications_active_rounded,
+        title: 'Emergency Alerts',
+        subtitle: '4 active advisories',
+        badgeColor: AppTheme.emergencyRed,
+        onTap: () {
+          Navigator.of(context).push(
+            MaterialPageRoute(builder: (_) => const AlertsScreen()),
+          );
+        },
+      ),
+      _DashboardModuleTile(
+        icon: Icons.school_rounded,
+        title: 'Learning Center',
+        subtitle: 'Quiz: ${state.bestQuizScore}/${kQuizQuestions.length} best',
+        badgeColor: AppTheme.warningAmber,
+        onTap: () {
+          Navigator.of(context).push(
+            MaterialPageRoute(builder: (_) => const LearningCenterScreen()),
+          );
+        },
+      ),
+    ];
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
@@ -45,7 +102,7 @@ class DashboardScreen extends StatelessWidget {
           contactsCount: state.personalContacts.length,
           onOpenKit: () => onNavigateTab(2),
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 14),
         // High-contrast SOS alert card
         Container(
           decoration: BoxDecoration(
@@ -74,22 +131,22 @@ class DashboardScreen extends StatelessWidget {
                 );
               },
               child: Padding(
-                padding: const EdgeInsets.all(15),
+                padding: const EdgeInsets.all(14),
                 child: Row(
                   children: [
                     Container(
-                      padding: const EdgeInsets.all(11),
+                      padding: const EdgeInsets.all(10),
                       decoration: BoxDecoration(
                         color: AppTheme.emergencyRed,
-                        borderRadius: BorderRadius.circular(14),
+                        borderRadius: BorderRadius.circular(13),
                       ),
                       child: const Icon(
                         Icons.sos_rounded,
                         color: Colors.white,
-                        size: 24,
+                        size: 22,
                       ),
                     ),
-                    const SizedBox(width: 14),
+                    const SizedBox(width: 13),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -130,49 +187,19 @@ class DashboardScreen extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 22),
-        const SectionHeader(title: 'Quick Actions'),
+        const SectionHeader(title: 'Safety Modules'),
         const SizedBox(height: 10),
         LayoutBuilder(
           builder: (context, constraints) {
-            final columns = constraints.maxWidth >= 520 ? 4 : 2;
-            final tiles = [
-              _QuickActionTile(
-                icon: Icons.menu_book_rounded,
-                label: 'Safety Guides',
-                subtitle: '8 hazard manuals',
-                onTap: () => onNavigateTab(1),
-              ),
-              _QuickActionTile(
-                icon: Icons.medical_services_rounded,
-                label: 'Procedures',
-                subtitle: 'First aid & drills',
-                onTap: () => onNavigateTab(3),
-              ),
-              _QuickActionTile(
-                icon: Icons.quiz_rounded,
-                label: 'Safety Quiz',
-                subtitle: 'Test knowledge',
-                onTap: () {
-                  Navigator.of(context).push(
-                    MaterialPageRoute(builder: (_) => const QuizScreen()),
-                  );
-                },
-              ),
-              _QuickActionTile(
-                icon: Icons.call_rounded,
-                label: 'Contacts',
-                subtitle: 'Plan & helplines',
-                onTap: () => onNavigateTab(4),
-              ),
-            ];
+            final columns = constraints.maxWidth >= 560 ? 3 : 2;
             return GridView.count(
               crossAxisCount: columns,
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
-              mainAxisSpacing: 10,
-              crossAxisSpacing: 10,
-              childAspectRatio: columns == 4 ? 1.05 : 1.72,
-              children: tiles,
+              mainAxisSpacing: 12,
+              crossAxisSpacing: 12,
+              childAspectRatio: columns == 3 ? 1.32 : 1.28,
+              children: modules,
             );
           },
         ),
@@ -195,53 +222,7 @@ class DashboardScreen extends StatelessWidget {
           ),
           const SizedBox(height: 10),
         ],
-        const SizedBox(height: 10),
-        // Preparedness Tip Card
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(
-                    color: AppTheme.navyTint,
-                    borderRadius: BorderRadius.circular(13),
-                  ),
-                  child: const Icon(
-                    Icons.lightbulb_rounded,
-                    color: AppTheme.navyPrimary,
-                    size: 22,
-                  ),
-                ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Daily Preparedness Tip',
-                        style: theme.textTheme.titleSmall?.copyWith(
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        'Keep at least 3 days of drinking water (3L per person daily), a flashlight, N95 masks, and waterproof copies of IDs in an easy-to-grab Ready Bag near an exit.',
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          height: 1.45,
-                          color: theme.colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 6),
         Card(
           child: ListTile(
             contentPadding: const EdgeInsets.symmetric(
@@ -265,7 +246,7 @@ class DashboardScreen extends StatelessWidget {
               style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14),
             ),
             subtitle: const Text(
-              'Guides, checklists, procedures, and contacts work without internet.',
+              'All guides, checklists, guidelines, and contacts work offline.',
               style: TextStyle(fontSize: 12.5),
             ),
           ),
@@ -275,17 +256,19 @@ class DashboardScreen extends StatelessWidget {
   }
 }
 
-class _QuickActionTile extends StatelessWidget {
-  const _QuickActionTile({
+class _DashboardModuleTile extends StatelessWidget {
+  const _DashboardModuleTile({
     required this.icon,
-    required this.label,
+    required this.title,
     required this.subtitle,
+    required this.badgeColor,
     required this.onTap,
   });
 
   final IconData icon;
-  final String label;
+  final String title;
   final String subtitle;
+  final Color badgeColor;
   final VoidCallback onTap;
 
   @override
@@ -296,66 +279,78 @@ class _QuickActionTile extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         color: isDark ? const Color(0xFF12233A) : AppTheme.white,
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(20),
         border: Border.all(
           color: isDark ? const Color(0xFF24344B) : AppTheme.lightGreyBorder,
         ),
         boxShadow: [
           if (!isDark)
             BoxShadow(
-              color: AppTheme.navyDark.withValues(alpha: 0.04),
-              blurRadius: 10,
-              offset: const Offset(0, 3),
+              color: AppTheme.navyDark.withValues(alpha: 0.045),
+              blurRadius: 12,
+              offset: const Offset(0, 4),
             ),
         ],
       ),
       child: Material(
         color: Colors.transparent,
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(20),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: onTap,
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+            padding: const EdgeInsets.all(14),
             child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Container(
-                  padding: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(
-                    color: isDark
-                        ? const Color(0xFF1E3A5F)
-                        : AppTheme.navyTint,
-                    borderRadius: BorderRadius.circular(13),
-                  ),
-                  child: Icon(
-                    icon,
-                    color: isDark
-                        ? const Color(0xFF93C5FD)
-                        : AppTheme.navyPrimary,
-                    size: 22,
-                  ),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(9),
+                      decoration: BoxDecoration(
+                        color: badgeColor.withValues(
+                          alpha: isDark ? 0.22 : 0.12,
+                        ),
+                        borderRadius: BorderRadius.circular(13),
+                      ),
+                      child: Icon(
+                        icon,
+                        color: isDark ? const Color(0xFFDBEAFE) : badgeColor,
+                        size: 21,
+                      ),
+                    ),
+                    Icon(
+                      Icons.arrow_outward_rounded,
+                      size: 16,
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 8),
-                Text(
-                  label,
-                  textAlign: TextAlign.center,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.labelMedium?.copyWith(
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  subtitle,
-                  textAlign: TextAlign.center,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.labelSmall?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                    fontSize: 10.5,
-                  ),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: -0.2,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      subtitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                        fontSize: 11.5,
+                      ),
+                    ),
+                  ],
                 ),
               ],
             ),
