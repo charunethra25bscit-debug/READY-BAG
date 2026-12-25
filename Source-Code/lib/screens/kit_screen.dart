@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import '../data/default_kit_data.dart';
 import '../models/kit_item.dart';
 import '../state/app_state.dart';
+import 'emergency_bag_guide_screen.dart';
 
 class KitScreen extends StatefulWidget {
   const KitScreen({super.key});
@@ -131,6 +132,24 @@ class _KitScreenState extends State<KitScreen> {
                             ),
                           ),
                         ),
+                        TextButton.icon(
+                          onPressed: () {
+                            Navigator.of(context).push(
+                              MaterialPageRoute(
+                                builder: (_) =>
+                                    const EmergencyBagGuideScreen(),
+                              ),
+                            );
+                          },
+                          style: TextButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(horizontal: 8),
+                            minimumSize: Size.zero,
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          ),
+                          icon: const Icon(Icons.menu_book_rounded, size: 16),
+                          label: const Text('Guide'),
+                        ),
+                        const SizedBox(width: 6),
                         Text(
                           '${state.packedKitCount}/${state.kitItems.length} packed',
                           style: theme.textTheme.labelMedium?.copyWith(
