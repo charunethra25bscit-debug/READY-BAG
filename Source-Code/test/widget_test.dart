@@ -87,6 +87,11 @@ void main() {
       await tester.tap(find.text('Actions'));
       await tester.pumpAndSettle();
       expect(find.text('Safety Knowledge Quiz'), findsOneWidget);
+      expect(find.text('Before, During & After Guide'), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.text('Drop, Cover & Hold On'),
+        200,
+      );
       expect(find.text('Drop, Cover & Hold On'), findsOneWidget);
 
       // Navigate to Contacts tab

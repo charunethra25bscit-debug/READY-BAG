@@ -4,6 +4,7 @@ import '../data/quiz_data.dart';
 import '../models/safety_procedure.dart';
 import '../state/app_state.dart';
 import '../theme/app_theme.dart';
+import 'before_during_after_screen.dart';
 import 'earthquake_safety_screen.dart';
 import 'fire_safety_screen.dart';
 import 'flood_safety_screen.dart';
@@ -310,6 +311,39 @@ class ProceduresScreen extends StatelessWidget {
             ),
             subtitle: const Text(
               'Preparedness, Drop-Cover-Hold On & aftershock precautions',
+              style: TextStyle(fontSize: 12.5),
+            ),
+            trailing: const Icon(Icons.chevron_right_rounded),
+          ),
+        ),
+        const SizedBox(height: 10),
+        Card(
+          clipBehavior: Clip.antiAlias,
+          child: ListTile(
+            onTap: () {
+              Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => const BeforeDuringAfterScreen(),
+                ),
+              );
+            },
+            leading: Container(
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: AppTheme.navyTint,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: const Icon(
+                Icons.timeline_rounded,
+                color: AppTheme.navyPrimary,
+              ),
+            ),
+            title: const Text(
+              'Before, During & After Guide',
+              style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14.5),
+            ),
+            subtitle: const Text(
+              'Simple universal emergency response steps',
               style: TextStyle(fontSize: 12.5),
             ),
             trailing: const Icon(Icons.chevron_right_rounded),
