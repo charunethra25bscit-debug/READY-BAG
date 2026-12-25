@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import '../theme/app_theme.dart';
-import 'home_shell.dart';
+import 'registration_screen.dart';
 
 class WelcomeScreen extends StatelessWidget {
   const WelcomeScreen({super.key});
@@ -9,7 +9,7 @@ class WelcomeScreen extends StatelessWidget {
     Navigator.of(context).pushReplacement(
       PageRouteBuilder<void>(
         transitionDuration: const Duration(milliseconds: 380),
-        pageBuilder: (_, _, _) => const HomeShell(),
+        pageBuilder: (_, _, _) => const RegistrationScreen(),
         transitionsBuilder: (_, animation, _, child) {
           final curved = CurvedAnimation(
             parent: animation,

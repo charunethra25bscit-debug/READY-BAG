@@ -9,56 +9,87 @@ void main() {
     SharedPreferences.setMockInitialValues({});
   });
 
-  testWidgets('App shows welcome screen, enters dashboard, and switches tabs', (
-    tester,
-  ) async {
-    final appState = AppState();
-    await appState.init();
+  testWidgets(
+    'App shows welcome, validates registration, enters dashboard, and switches tabs',
+    (tester) async {
+      final appState = AppState();
+      await appState.init();
 
-    await tester.pumpWidget(DisasterSafetyGuideApp(appState: appState));
-    await tester.pumpAndSettle();
+      await tester.pumpWidget(DisasterSafetyGuideApp(appState: appState));
+      await tester.pumpAndSettle();
 
-    // Welcome screen assertions
-    expect(find.text('Disaster Safety Guide'), findsOneWidget);
-    expect(find.text('Be Prepared, Stay Safe'), findsOneWidget);
-    expect(find.text('Get Started'), findsOneWidget);
+      // Welcome screen
+      expect(find.text('Disaster Safety Guide'), findsOneWidget);
+      expect(find.text('Be Prepared, Stay Safe'), findsOneWidget);
+      await tester.ensureVisible(find.text('Get Started'));
+      await tester.tap(find.text('Get Started'));
+      await tester.pumpAndSettle();
 
-    await tester.ensureVisible(find.text('Get Started'));
-    await tester.tap(find.text('Get Started'));
-    await tester.pumpAndSettle();
+      // Registration validation
+      expect(find.text('Register for Safety Alerts'), findsOneWidget);
+      await tester.tap(find.widgetWithText(FilledButton, 'Create Account'));
+      await tester.pumpAndSettle();
+      expect(find.text('Please enter your full name'), findsOneWidget);
+      expect(find.text('Please enter your email address'), findsOneWidget);
+      expect(find.text('Please enter your mobile number'), findsOneWidget);
+      expect(find.text('Please create a password'), findsOneWidget);
 
-    // Dashboard assertions
-    expect(find.text('Active Emergency? Quick SOS'), findsOneWidget);
-    expect(find.text('READY'), findsOneWidget);
+      // Fill valid details & submit
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Full Name'),
+        'Aarav Patel',
+      );
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Email Address'),
+        'aarav@example.com',
+      );
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Mobile Number'),
+        '9876543210',
+      );
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Password'),
+        'SafePass123',
+      );
+      await tester.ensureVisible(
+        find.widgetWithText(FilledButton, 'Create Account'),
+      );
+      await tester.tap(find.widgetWithText(FilledButton, 'Create Account'));
+      await tester.pumpAndSettle();
 
-    // Navigate to Guides tab
-    await tester.tap(find.text('Guides'));
-    await tester.pumpAndSettle();
-    expect(find.text('Disaster Guides'), findsOneWidget);
-    expect(find.text('Earthquake'), findsOneWidget);
+      // Dashboard assertions
+      expect(find.text('Active Emergency? Quick SOS'), findsOneWidget);
+      expect(find.text('READY'), findsOneWidget);
 
-    // Navigate to Kit tab and check off first item
-    await tester.tap(find.text('Kit'));
-    await tester.pumpAndSettle();
-    expect(find.text('Emergency Ready Bag'), findsOneWidget);
+      // Navigate to Guides tab
+      await tester.tap(find.text('Guides'));
+      await tester.pumpAndSettle();
+      expect(find.text('Disaster Guides'), findsOneWidget);
+      expect(find.text('Earthquake'), findsOneWidget);
 
-    final initialPacked = appState.packedKitCount;
-    await tester.tap(find.byType(Checkbox).first);
-    await tester.pumpAndSettle();
-    expect(appState.packedKitCount, initialPacked + 1);
+      // Navigate to Kit tab and check off first item
+      await tester.tap(find.text('Kit'));
+      await tester.pumpAndSettle();
+      expect(find.text('Emergency Ready Bag'), findsOneWidget);
 
-    // Navigate to Actions tab
-    await tester.tap(find.text('Actions'));
-    await tester.pumpAndSettle();
-    expect(find.text('Safety Knowledge Quiz'), findsOneWidget);
-    expect(find.text('Drop, Cover & Hold On'), findsOneWidget);
+      final initialPacked = appState.packedKitCount;
+      await tester.tap(find.byType(Checkbox).first);
+      await tester.pumpAndSettle();
+      expect(appState.packedKitCount, initialPacked + 1);
 
-    // Navigate to Contacts tab
-    await tester.tap(find.text('Contacts'));
-    await tester.pumpAndSettle();
-    expect(find.text('Family Emergency Plan'), findsOneWidget);
-    expect(find.text('National Emergency'), findsOneWidget);
-  });
+      // Navigate to Actions tab
+      await tester.tap(find.text('Actions'));
+      await tester.pumpAndSettle();
+      expect(find.text('Safety Knowledge Quiz'), findsOneWidget);
+      expect(find.text('Drop, Cover & Hold On'), findsOneWidget);
+
+      // Navigate to Contacts tab
+      await tester.tap(find.text('Contacts'));
+      await tester.pumpAndSettle();
+      expect(find.text('Family Emergency Plan'), findsOneWidget);
+      expect(find.text('National Emergency'), findsOneWidget);
+    },
+  );
 
   test('AppState readiness score increases with preparedness actions', () async {
     final state = AppState();
