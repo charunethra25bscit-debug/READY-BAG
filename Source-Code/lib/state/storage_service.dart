@@ -4,22 +4,21 @@ import '../models/emergency_contact.dart';
 import '../models/family_plan.dart';
 import '../models/kit_item.dart';
 
+/// Local persistent database storing user accounts and per-user isolated
+/// records (checklist progress, quiz results, learning progress, contacts,
+/// and family plans) across Android and Web.
 class StorageService {
   static const _keyThemeMode = 'dsg_theme_mode';
-  static const _keyKitItems = 'dsg_kit_items';
-  static const _keyBookmarks = 'dsg_bookmarked_guides';
-  static const _keyGuideProgress = 'dsg_guide_progress';
-  static const _keyContacts = 'dsg_personal_contacts';
-  static const _keyFamilyPlan = 'dsg_family_plan';
-  static const _keyBestQuizScore = 'dsg_best_quiz_score';
-  static const _keyUserProfile = 'dsg_user_profile';
-  static const _keyIsLoggedIn = 'dsg_is_logged_in';
+  static const _keyUsersTable = 'dsg_db_users';
+  static const _keyActiveUser = 'dsg_db_active_user';
 
   SharedPreferences? _prefs;
 
   Future<SharedPreferences> _getPrefs() async {
     return _prefs ??= await SharedPreferences.getInstance();
   }
+
+  String _scopeKey(String base, String userKey) => '${base}_$userKey';
 
   Future<String?> loadThemeMode() async {
     final prefs = await _getPrefs();
@@ -31,9 +30,47 @@ class StorageService {
     await prefs.setString(_keyThemeMode, mode);
   }
 
-  Future<List<KitItem>?> loadKitItems() async {
+  // --- User Accounts Table ---
+
+  Future<Map<String, Map<String, String>>> loadUsers() async {
     final prefs = await _getPrefs();
-    final raw = prefs.getString(_keyKitItems);
+    final raw = prefs.getString(_keyUsersTable);
+    if (raw == null || raw.isEmpty) return {};
+    final decoded = jsonDecode(raw) as Map<String, dynamic>;
+    return decoded.map(
+      (email, data) => MapEntry(
+        email,
+        (data as Map<String, dynamic>).map(
+          (k, v) => MapEntry(k, v.toString()),
+        ),
+      ),
+    );
+  }
+
+  Future<void> saveUsers(Map<String, Map<String, String>> users) async {
+    final prefs = await _getPrefs();
+    await prefs.setString(_keyUsersTable, jsonEncode(users));
+  }
+
+  Future<String?> loadActiveUserEmail() async {
+    final prefs = await _getPrefs();
+    return prefs.getString(_keyActiveUser);
+  }
+
+  Future<void> saveActiveUserEmail(String? email) async {
+    final prefs = await _getPrefs();
+    if (email == null) {
+      await prefs.remove(_keyActiveUser);
+    } else {
+      await prefs.setString(_keyActiveUser, email);
+    }
+  }
+
+  // --- Per-User Isolated Records ---
+
+  Future<List<KitItem>?> loadKitItems(String userKey) async {
+    final prefs = await _getPrefs();
+    final raw = prefs.getString(_scopeKey('dsg_db_kit', userKey));
     if (raw == null || raw.isEmpty) return null;
     final list = jsonDecode(raw) as List<dynamic>;
     return list
@@ -41,35 +78,48 @@ class StorageService {
         .toList();
   }
 
-  Future<void> saveKitItems(List<KitItem> items) async {
+  Future<void> saveKitItems(String userKey, List<KitItem> items) async {
     final prefs = await _getPrefs();
     final raw = jsonEncode(items.map((e) => e.toJson()).toList());
-    await prefs.setString(_keyKitItems, raw);
+    await prefs.setString(_scopeKey('dsg_db_kit', userKey), raw);
   }
 
-  Future<Set<String>> loadBookmarks() async {
+  Future<Set<String>> loadBookmarks(String userKey) async {
     final prefs = await _getPrefs();
-    return (prefs.getStringList(_keyBookmarks) ?? const []).toSet();
+    return (prefs.getStringList(_scopeKey('dsg_db_bookmarks', userKey)) ??
+            const [])
+        .toSet();
   }
 
-  Future<void> saveBookmarks(Set<String> bookmarks) async {
+  Future<void> saveBookmarks(String userKey, Set<String> bookmarks) async {
     final prefs = await _getPrefs();
-    await prefs.setStringList(_keyBookmarks, bookmarks.toList());
+    await prefs.setStringList(
+      _scopeKey('dsg_db_bookmarks', userKey),
+      bookmarks.toList(),
+    );
   }
 
-  Future<Set<String>> loadCompletedGuideSteps() async {
+  Future<Set<String>> loadCompletedGuideSteps(String userKey) async {
     final prefs = await _getPrefs();
-    return (prefs.getStringList(_keyGuideProgress) ?? const []).toSet();
+    return (prefs.getStringList(_scopeKey('dsg_db_learning', userKey)) ??
+            const [])
+        .toSet();
   }
 
-  Future<void> saveCompletedGuideSteps(Set<String> steps) async {
+  Future<void> saveCompletedGuideSteps(
+    String userKey,
+    Set<String> steps,
+  ) async {
     final prefs = await _getPrefs();
-    await prefs.setStringList(_keyGuideProgress, steps.toList());
+    await prefs.setStringList(
+      _scopeKey('dsg_db_learning', userKey),
+      steps.toList(),
+    );
   }
 
-  Future<List<EmergencyContact>> loadPersonalContacts() async {
+  Future<List<EmergencyContact>> loadPersonalContacts(String userKey) async {
     final prefs = await _getPrefs();
-    final raw = prefs.getString(_keyContacts);
+    final raw = prefs.getString(_scopeKey('dsg_db_contacts', userKey));
     if (raw == null || raw.isEmpty) return [];
     final list = jsonDecode(raw) as List<dynamic>;
     return list
@@ -77,55 +127,38 @@ class StorageService {
         .toList();
   }
 
-  Future<void> savePersonalContacts(List<EmergencyContact> contacts) async {
+  Future<void> savePersonalContacts(
+    String userKey,
+    List<EmergencyContact> contacts,
+  ) async {
     final prefs = await _getPrefs();
     final raw = jsonEncode(contacts.map((e) => e.toJson()).toList());
-    await prefs.setString(_keyContacts, raw);
+    await prefs.setString(_scopeKey('dsg_db_contacts', userKey), raw);
   }
 
-  Future<FamilyPlan> loadFamilyPlan() async {
+  Future<FamilyPlan> loadFamilyPlan(String userKey) async {
     final prefs = await _getPrefs();
-    final raw = prefs.getString(_keyFamilyPlan);
+    final raw = prefs.getString(_scopeKey('dsg_db_plan', userKey));
     if (raw == null || raw.isEmpty) return const FamilyPlan();
     return FamilyPlan.fromJson(jsonDecode(raw) as Map<String, dynamic>);
   }
 
-  Future<void> saveFamilyPlan(FamilyPlan plan) async {
+  Future<void> saveFamilyPlan(String userKey, FamilyPlan plan) async {
     final prefs = await _getPrefs();
-    await prefs.setString(_keyFamilyPlan, jsonEncode(plan.toJson()));
+    await prefs.setString(
+      _scopeKey('dsg_db_plan', userKey),
+      jsonEncode(plan.toJson()),
+    );
   }
 
-  Future<int> loadBestQuizScore() async {
+  Future<int> loadBestQuizScore(String userKey) async {
     final prefs = await _getPrefs();
-    return prefs.getInt(_keyBestQuizScore) ?? 0;
+    return prefs.getInt(_scopeKey('dsg_db_quiz_best', userKey)) ?? 0;
   }
 
-  Future<void> saveBestQuizScore(int score) async {
+  Future<void> saveBestQuizScore(String userKey, int score) async {
     final prefs = await _getPrefs();
-    await prefs.setInt(_keyBestQuizScore, score);
-  }
-
-  Future<Map<String, String>?> loadUserProfile() async {
-    final prefs = await _getPrefs();
-    final raw = prefs.getString(_keyUserProfile);
-    if (raw == null || raw.isEmpty) return null;
-    final decoded = jsonDecode(raw) as Map<String, dynamic>;
-    return decoded.map((k, v) => MapEntry(k, v.toString()));
-  }
-
-  Future<void> saveUserProfile(Map<String, String> profile) async {
-    final prefs = await _getPrefs();
-    await prefs.setString(_keyUserProfile, jsonEncode(profile));
-  }
-
-  Future<bool> loadIsLoggedIn() async {
-    final prefs = await _getPrefs();
-    return prefs.getBool(_keyIsLoggedIn) ?? false;
-  }
-
-  Future<void> saveIsLoggedIn(bool value) async {
-    final prefs = await _getPrefs();
-    await prefs.setBool(_keyIsLoggedIn, value);
+    await prefs.setInt(_scopeKey('dsg_db_quiz_best', userKey), score);
   }
 
   Future<void> clearAll() async {

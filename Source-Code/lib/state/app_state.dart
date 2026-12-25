@@ -17,14 +17,15 @@ class AppState extends ChangeNotifier {
 
   bool _isLoaded = false;
   ThemeMode _themeMode = ThemeMode.system;
+  Map<String, Map<String, String>> _users = {};
+  String? _activeUserEmail;
+
   List<KitItem> _kitItems = createDefaultKitItems();
   Set<String> _bookmarkedGuides = {'earthquake', 'flood'};
   Set<String> _completedGuideSteps = {};
   List<EmergencyContact> _personalContacts = [];
   FamilyPlan _familyPlan = const FamilyPlan();
   int _bestQuizScore = 0;
-  Map<String, String>? _userProfile;
-  bool _isLoggedIn = false;
 
   bool get isLoaded => _isLoaded;
   ThemeMode get themeMode => _themeMode;
@@ -36,9 +37,13 @@ class AppState extends ChangeNotifier {
       List.unmodifiable(_personalContacts);
   FamilyPlan get familyPlan => _familyPlan;
   int get bestQuizScore => _bestQuizScore;
-  bool get isLoggedIn => _isLoggedIn;
-  String? get userName => _userProfile?['name'];
-  String? get userEmail => _userProfile?['email'];
+
+  bool get isLoggedIn => _activeUserEmail != null;
+  String get _userKey => _activeUserEmail ?? 'guest';
+  Map<String, String>? get _activeProfile =>
+      _activeUserEmail == null ? null : _users[_activeUserEmail];
+  String? get userName => _activeProfile?['name'];
+  String? get userEmail => _activeProfile?['email'];
 
   int get packedKitCount => _kitItems.where((i) => i.isChecked).length;
   double get kitProgress =>
@@ -80,25 +85,33 @@ class AppState extends ChangeNotifier {
       _themeMode = ThemeMode.system;
     }
 
-    final savedKit = await _storage.loadKitItems();
-    if (savedKit != null && savedKit.isNotEmpty) {
-      _kitItems = savedKit;
-    }
+    _users = await _storage.loadUsers();
+    final activeEmail = await _storage.loadActiveUserEmail();
+    _activeUserEmail =
+        (activeEmail != null && _users.containsKey(activeEmail))
+            ? activeEmail
+            : null;
 
-    final savedBookmarks = await _storage.loadBookmarks();
-    if (savedBookmarks.isNotEmpty) {
-      _bookmarkedGuides = savedBookmarks;
-    }
-
-    _completedGuideSteps = await _storage.loadCompletedGuideSteps();
-    _personalContacts = await _storage.loadPersonalContacts();
-    _familyPlan = await _storage.loadFamilyPlan();
-    _bestQuizScore = await _storage.loadBestQuizScore();
-    _userProfile = await _storage.loadUserProfile();
-    _isLoggedIn = await _storage.loadIsLoggedIn();
-
+    await _loadUserRecords();
     _isLoaded = true;
     notifyListeners();
+  }
+
+  Future<void> _loadUserRecords() async {
+    final key = _userKey;
+    final savedKit = await _storage.loadKitItems(key);
+    _kitItems = (savedKit != null && savedKit.isNotEmpty)
+        ? savedKit
+        : createDefaultKitItems();
+
+    final savedBookmarks = await _storage.loadBookmarks(key);
+    _bookmarkedGuides =
+        savedBookmarks.isNotEmpty ? savedBookmarks : {'earthquake', 'flood'};
+
+    _completedGuideSteps = await _storage.loadCompletedGuideSteps(key);
+    _personalContacts = await _storage.loadPersonalContacts(key);
+    _familyPlan = await _storage.loadFamilyPlan(key);
+    _bestQuizScore = await _storage.loadBestQuizScore(key);
   }
 
   Future<void> setThemeMode(ThemeMode mode) async {
@@ -118,7 +131,7 @@ class AppState extends ChangeNotifier {
             item.id == id ? item.copyWith(isChecked: !item.isChecked) : item)
         .toList();
     notifyListeners();
-    await _storage.saveKitItems(_kitItems);
+    await _storage.saveKitItems(_userKey, _kitItems);
   }
 
   Future<void> addCustomKitItem({
@@ -137,19 +150,19 @@ class AppState extends ChangeNotifier {
     );
     _kitItems = [newItem, ..._kitItems];
     notifyListeners();
-    await _storage.saveKitItems(_kitItems);
+    await _storage.saveKitItems(_userKey, _kitItems);
   }
 
   Future<void> removeKitItem(String id) async {
     _kitItems = _kitItems.where((i) => i.id != id).toList();
     notifyListeners();
-    await _storage.saveKitItems(_kitItems);
+    await _storage.saveKitItems(_userKey, _kitItems);
   }
 
   Future<void> resetKitChecklist() async {
     _kitItems = createDefaultKitItems();
     notifyListeners();
-    await _storage.saveKitItems(_kitItems);
+    await _storage.saveKitItems(_userKey, _kitItems);
   }
 
   bool isBookmarked(String guideId) => _bookmarkedGuides.contains(guideId);
@@ -161,7 +174,7 @@ class AppState extends ChangeNotifier {
       _bookmarkedGuides = {..._bookmarkedGuides, guideId};
     }
     notifyListeners();
-    await _storage.saveBookmarks(_bookmarkedGuides);
+    await _storage.saveBookmarks(_userKey, _bookmarkedGuides);
   }
 
   bool isGuideStepDone(String stepKey) =>
@@ -174,7 +187,7 @@ class AppState extends ChangeNotifier {
       _completedGuideSteps = {..._completedGuideSteps, stepKey};
     }
     notifyListeners();
-    await _storage.saveCompletedGuideSteps(_completedGuideSteps);
+    await _storage.saveCompletedGuideSteps(_userKey, _completedGuideSteps);
   }
 
   Future<void> addPersonalContact({
@@ -192,26 +205,26 @@ class AppState extends ChangeNotifier {
     );
     _personalContacts = [..._personalContacts, contact];
     notifyListeners();
-    await _storage.savePersonalContacts(_personalContacts);
+    await _storage.savePersonalContacts(_userKey, _personalContacts);
   }
 
   Future<void> deletePersonalContact(String id) async {
     _personalContacts = _personalContacts.where((c) => c.id != id).toList();
     notifyListeners();
-    await _storage.savePersonalContacts(_personalContacts);
+    await _storage.savePersonalContacts(_userKey, _personalContacts);
   }
 
   Future<void> updateFamilyPlan(FamilyPlan plan) async {
     _familyPlan = plan;
     notifyListeners();
-    await _storage.saveFamilyPlan(_familyPlan);
+    await _storage.saveFamilyPlan(_userKey, _familyPlan);
   }
 
   Future<void> recordQuizScore(int score) async {
     if (score > _bestQuizScore) {
       _bestQuizScore = score;
       notifyListeners();
-      await _storage.saveBestQuizScore(score);
+      await _storage.saveBestQuizScore(_userKey, score);
     }
   }
 
@@ -225,27 +238,32 @@ class AppState extends ChangeNotifier {
     required String phone,
     required String password,
   }) async {
-    _userProfile = {
-      'name': name.trim(),
-      'email': email.trim().toLowerCase(),
-      'phone': phone.trim(),
-      'passwordHash': _hashPassword(password),
+    final normalizedEmail = email.trim().toLowerCase();
+    _users = {
+      ..._users,
+      normalizedEmail: {
+        'name': name.trim(),
+        'email': normalizedEmail,
+        'phone': phone.trim(),
+        'passwordHash': _hashPassword(password),
+      },
     };
-    _isLoggedIn = true;
+    _activeUserEmail = normalizedEmail;
+    await _storage.saveUsers(_users);
+    await _storage.saveActiveUserEmail(normalizedEmail);
+    await _loadUserRecords();
     notifyListeners();
-    await _storage.saveUserProfile(_userProfile!);
-    await _storage.saveIsLoggedIn(true);
   }
 
   Future<bool> login({required String email, required String password}) async {
-    if (_userProfile == null) return false;
-    final storedEmail = _userProfile!['email'] ?? '';
-    final storedHash = _userProfile!['passwordHash'] ?? '';
-    if (storedEmail == email.trim().toLowerCase() &&
-        storedHash == _hashPassword(password)) {
-      _isLoggedIn = true;
+    final normalizedEmail = email.trim().toLowerCase();
+    final profile = _users[normalizedEmail];
+    if (profile == null) return false;
+    if (profile['passwordHash'] == _hashPassword(password)) {
+      _activeUserEmail = normalizedEmail;
+      await _storage.saveActiveUserEmail(normalizedEmail);
+      await _loadUserRecords();
       notifyListeners();
-      await _storage.saveIsLoggedIn(true);
       return true;
     }
     return false;
@@ -255,34 +273,38 @@ class AppState extends ChangeNotifier {
     required String email,
     required String newPassword,
   }) async {
-    if (_userProfile == null) return false;
-    final storedEmail = _userProfile!['email'] ?? '';
-    if (storedEmail != email.trim().toLowerCase()) return false;
-    _userProfile = {
-      ..._userProfile!,
-      'passwordHash': _hashPassword(newPassword),
+    final normalizedEmail = email.trim().toLowerCase();
+    final profile = _users[normalizedEmail];
+    if (profile == null) return false;
+    _users = {
+      ..._users,
+      normalizedEmail: {
+        ...profile,
+        'passwordHash': _hashPassword(newPassword),
+      },
     };
+    await _storage.saveUsers(_users);
     notifyListeners();
-    await _storage.saveUserProfile(_userProfile!);
     return true;
   }
 
   Future<void> logout() async {
-    _isLoggedIn = false;
+    _activeUserEmail = null;
+    await _storage.saveActiveUserEmail(null);
+    await _loadUserRecords();
     notifyListeners();
-    await _storage.saveIsLoggedIn(false);
   }
 
   Future<void> resetAllData() async {
     _themeMode = ThemeMode.system;
+    _users = {};
+    _activeUserEmail = null;
     _kitItems = createDefaultKitItems();
     _bookmarkedGuides = {'earthquake', 'flood'};
     _completedGuideSteps = {};
     _personalContacts = [];
     _familyPlan = const FamilyPlan();
     _bestQuizScore = 0;
-    _userProfile = null;
-    _isLoggedIn = false;
     notifyListeners();
     await _storage.clearAll();
   }

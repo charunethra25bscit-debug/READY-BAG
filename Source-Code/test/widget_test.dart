@@ -160,6 +160,34 @@ void main() {
         await state.login(email: 'aarav@example.com', password: 'NewPass456'),
         isTrue,
       );
+
+      // Verify per-user record isolation
+      await state.toggleKitItem(state.kitItems.first.id);
+      await state.recordQuizScore(7);
+      await state.toggleGuideStep('earthquake:before:0');
+      expect(state.packedKitCount, 1);
+      expect(state.bestQuizScore, 7);
+      expect(state.isGuideStepDone('earthquake:before:0'), isTrue);
+
+      // Register a second user and confirm their records start fresh
+      await state.registerUser(
+        name: 'Meera Nair',
+        email: 'meera@example.com',
+        phone: '9123456789',
+        password: 'MeeraPass1',
+      );
+      expect(state.packedKitCount, 0);
+      expect(state.bestQuizScore, 0);
+      expect(state.isGuideStepDone('earthquake:before:0'), isFalse);
+
+      // Log back in as first user and confirm their records are preserved
+      expect(
+        await state.login(email: 'aarav@example.com', password: 'NewPass456'),
+        isTrue,
+      );
+      expect(state.packedKitCount, 1);
+      expect(state.bestQuizScore, 7);
+      expect(state.isGuideStepDone('earthquake:before:0'), isTrue);
     },
   );
 }
