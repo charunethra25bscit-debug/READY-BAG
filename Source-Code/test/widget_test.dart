@@ -9,14 +9,25 @@ void main() {
     SharedPreferences.setMockInitialValues({});
   });
 
-  testWidgets('App loads dashboard and navigates across tabs', (tester) async {
+  testWidgets('App shows welcome screen, enters dashboard, and switches tabs', (
+    tester,
+  ) async {
     final appState = AppState();
     await appState.init();
 
     await tester.pumpWidget(DisasterSafetyGuideApp(appState: appState));
     await tester.pumpAndSettle();
 
+    // Welcome screen assertions
     expect(find.text('Disaster Safety Guide'), findsOneWidget);
+    expect(find.text('Be Prepared, Stay Safe'), findsOneWidget);
+    expect(find.text('Get Started'), findsOneWidget);
+
+    await tester.ensureVisible(find.text('Get Started'));
+    await tester.tap(find.text('Get Started'));
+    await tester.pumpAndSettle();
+
+    // Dashboard assertions
     expect(find.text('Active Emergency? Quick SOS'), findsOneWidget);
     expect(find.text('READY'), findsOneWidget);
 
