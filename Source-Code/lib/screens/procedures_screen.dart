@@ -3,6 +3,7 @@ import '../data/procedures_data.dart';
 import '../data/quiz_data.dart';
 import '../models/safety_procedure.dart';
 import '../state/app_state.dart';
+import '../theme/app_theme.dart';
 import 'quiz_screen.dart';
 
 class ProceduresScreen extends StatelessWidget {
@@ -159,12 +160,15 @@ class ProceduresScreen extends StatelessWidget {
               );
             },
             child: Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
+              padding: const EdgeInsets.all(18),
+              decoration: const BoxDecoration(
                 gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
                   colors: [
-                    theme.colorScheme.tertiaryContainer,
-                    theme.colorScheme.primaryContainer,
+                    AppTheme.navyDark,
+                    AppTheme.navyPrimary,
+                    AppTheme.navyLight,
                   ],
                 ),
               ),
@@ -173,7 +177,7 @@ class ProceduresScreen extends StatelessWidget {
                   Container(
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: theme.colorScheme.primary,
+                      color: Colors.white.withValues(alpha: 0.16),
                       borderRadius: BorderRadius.circular(14),
                     ),
                     child: const Icon(
@@ -191,17 +195,23 @@ class ProceduresScreen extends StatelessWidget {
                           'Safety Knowledge Quiz',
                           style: theme.textTheme.titleMedium?.copyWith(
                             fontWeight: FontWeight.w800,
+                            color: Colors.white,
                           ),
                         ),
-                        const SizedBox(height: 2),
+                        const SizedBox(height: 3),
                         Text(
                           'Best score: ${state.bestQuizScore}/${kQuizQuestions.length}  •  Test your readiness',
-                          style: theme.textTheme.bodySmall,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: const Color(0xFFDBEAFE),
+                          ),
                         ),
                       ],
                     ),
                   ),
-                  const Icon(Icons.arrow_forward_rounded),
+                  const Icon(
+                    Icons.arrow_forward_rounded,
+                    color: Colors.white,
+                  ),
                 ],
               ),
             ),

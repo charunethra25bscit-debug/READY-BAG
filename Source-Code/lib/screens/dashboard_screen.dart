@@ -25,6 +25,7 @@ class DashboardScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final state = AppStateScope.of(context);
     final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
 
     final bookmarkedList = kDisasterGuides
         .where((g) => state.isBookmarked(g.id))
@@ -34,7 +35,7 @@ class DashboardScreen extends StatelessWidget {
         : kDisasterGuides.take(3).toList();
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
       children: [
         ReadinessCard(
           score: state.readinessScore,
@@ -45,117 +46,137 @@ class DashboardScreen extends StatelessWidget {
           onOpenKit: () => onNavigateTab(2),
         ),
         const SizedBox(height: 16),
-        // Immediate SOS banner
-        Material(
-          color: AppTheme.emergencyRed.withValues(alpha: 0.1),
-          borderRadius: BorderRadius.circular(18),
-          child: InkWell(
-            borderRadius: BorderRadius.circular(18),
-            onTap: () {
-              Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => const SosQuickScreen()),
-              );
-            },
-            child: Container(
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(18),
-                border: Border.all(
-                  color: AppTheme.emergencyRed.withValues(alpha: 0.35),
+        // High-contrast SOS alert card
+        Container(
+          decoration: BoxDecoration(
+            color: isDark ? const Color(0xFF2B1418) : AppTheme.white,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(
+              color: AppTheme.emergencyRed.withValues(alpha: 0.35),
+            ),
+            boxShadow: [
+              if (!isDark)
+                BoxShadow(
+                  color: AppTheme.emergencyRed.withValues(alpha: 0.06),
+                  blurRadius: 14,
+                  offset: const Offset(0, 4),
                 ),
-              ),
-              child: Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(
-                      color: AppTheme.emergencyRed,
-                      borderRadius: BorderRadius.circular(12),
+            ],
+          ),
+          child: Material(
+            color: Colors.transparent,
+            borderRadius: BorderRadius.circular(20),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const SosQuickScreen()),
+                );
+              },
+              child: Padding(
+                padding: const EdgeInsets.all(15),
+                child: Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(11),
+                      decoration: BoxDecoration(
+                        color: AppTheme.emergencyRed,
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: const Icon(
+                        Icons.sos_rounded,
+                        color: Colors.white,
+                        size: 24,
+                      ),
                     ),
-                    child: const Icon(
-                      Icons.sos_rounded,
-                      color: Colors.white,
-                      size: 24,
-                    ),
-                  ),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Active Emergency? Quick SOS',
-                          style: theme.textTheme.titleSmall?.copyWith(
-                            fontWeight: FontWeight.w800,
-                            color: AppTheme.emergencyRed,
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Active Emergency? Quick SOS',
+                            style: theme.textTheme.titleSmall?.copyWith(
+                              fontWeight: FontWeight.w800,
+                              color: AppTheme.emergencyRed,
+                            ),
                           ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          'Instant emergency numbers, visual beacon & signal guide.',
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: theme.colorScheme.onSurfaceVariant,
+                          const SizedBox(height: 2),
+                          Text(
+                            'Instant helplines, visual beacon & distress signals.',
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: theme.colorScheme.onSurfaceVariant,
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
-                  ),
-                  const Icon(
-                    Icons.chevron_right_rounded,
-                    color: AppTheme.emergencyRed,
-                  ),
-                ],
+                    Container(
+                      padding: const EdgeInsets.all(6),
+                      decoration: BoxDecoration(
+                        color: AppTheme.emergencyRed.withValues(alpha: 0.1),
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(
+                        Icons.arrow_forward_rounded,
+                        size: 16,
+                        color: AppTheme.emergencyRed,
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
         ),
-        const SizedBox(height: 20),
+        const SizedBox(height: 22),
         const SectionHeader(title: 'Quick Actions'),
         const SizedBox(height: 10),
-        Row(
-          children: [
-            Expanded(
-              child: _QuickActionTile(
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final columns = constraints.maxWidth >= 520 ? 4 : 2;
+            final tiles = [
+              _QuickActionTile(
                 icon: Icons.menu_book_rounded,
                 label: 'Safety Guides',
-                color: const Color(0xFF1D4ED8),
+                subtitle: '8 hazard manuals',
                 onTap: () => onNavigateTab(1),
               ),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: _QuickActionTile(
+              _QuickActionTile(
                 icon: Icons.medical_services_rounded,
                 label: 'Procedures',
-                color: const Color(0xFFB45309),
+                subtitle: 'First aid & drills',
                 onTap: () => onNavigateTab(3),
               ),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: _QuickActionTile(
+              _QuickActionTile(
                 icon: Icons.quiz_rounded,
                 label: 'Safety Quiz',
-                color: const Color(0xFF7C3AED),
+                subtitle: 'Test knowledge',
                 onTap: () {
                   Navigator.of(context).push(
                     MaterialPageRoute(builder: (_) => const QuizScreen()),
                   );
                 },
               ),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: _QuickActionTile(
+              _QuickActionTile(
                 icon: Icons.call_rounded,
                 label: 'Contacts',
-                color: const Color(0xFF0F766E),
+                subtitle: 'Plan & helplines',
                 onTap: () => onNavigateTab(4),
               ),
-            ),
-          ],
+            ];
+            return GridView.count(
+              crossAxisCount: columns,
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              mainAxisSpacing: 10,
+              crossAxisSpacing: 10,
+              childAspectRatio: columns == 4 ? 1.05 : 1.72,
+              children: tiles,
+            );
+          },
         ),
-        const SizedBox(height: 22),
+        const SizedBox(height: 24),
         SectionHeader(
           title: bookmarkedList.isNotEmpty
               ? 'Bookmarked Guides'
@@ -175,6 +196,7 @@ class DashboardScreen extends StatelessWidget {
           const SizedBox(height: 10),
         ],
         const SizedBox(height: 10),
+        // Preparedness Tip Card
         Card(
           child: Padding(
             padding: const EdgeInsets.all(16),
@@ -184,12 +206,13 @@ class DashboardScreen extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.all(10),
                   decoration: BoxDecoration(
-                    color: AppTheme.warningAmber.withValues(alpha: 0.14),
-                    borderRadius: BorderRadius.circular(12),
+                    color: AppTheme.navyTint,
+                    borderRadius: BorderRadius.circular(13),
                   ),
                   child: const Icon(
                     Icons.lightbulb_rounded,
-                    color: AppTheme.warningAmber,
+                    color: AppTheme.navyPrimary,
+                    size: 22,
                   ),
                 ),
                 const SizedBox(width: 14),
@@ -198,9 +221,9 @@ class DashboardScreen extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Preparedness Tip',
+                        'Daily Preparedness Tip',
                         style: theme.textTheme.titleSmall?.copyWith(
-                          fontWeight: FontWeight.w700,
+                          fontWeight: FontWeight.w800,
                         ),
                       ),
                       const SizedBox(height: 4),
@@ -218,26 +241,31 @@ class DashboardScreen extends StatelessWidget {
             ),
           ),
         ),
-        const SizedBox(height: 14),
+        const SizedBox(height: 12),
         Card(
           child: ListTile(
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 16,
+              vertical: 4,
+            ),
             leading: Container(
-              padding: const EdgeInsets.all(8),
+              padding: const EdgeInsets.all(9),
               decoration: BoxDecoration(
-                color: theme.colorScheme.primaryContainer,
-                borderRadius: BorderRadius.circular(10),
+                color: AppTheme.safeGreen.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(12),
               ),
-              child: Icon(
+              child: const Icon(
                 Icons.offline_pin_rounded,
-                color: theme.colorScheme.primary,
+                color: AppTheme.safeGreen,
+                size: 22,
               ),
             ),
             title: const Text(
               '100% Offline Ready',
-              style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
+              style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14),
             ),
             subtitle: const Text(
-              'All guides, checklists, procedures, and contacts work without internet access.',
+              'Guides, checklists, procedures, and contacts work without internet.',
               style: TextStyle(fontSize: 12.5),
             ),
           ),
@@ -251,45 +279,86 @@ class _QuickActionTile extends StatelessWidget {
   const _QuickActionTile({
     required this.icon,
     required this.label,
-    required this.color,
+    required this.subtitle,
     required this.onTap,
   });
 
   final IconData icon;
   final String label;
-  final Color color;
+  final String subtitle;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Card(
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 6),
-          child: Column(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(9),
-                decoration: BoxDecoration(
-                  color: color.withValues(alpha: 0.14),
-                  shape: BoxShape.circle,
+    final isDark = theme.brightness == Brightness.dark;
+
+    return Container(
+      decoration: BoxDecoration(
+        color: isDark ? const Color(0xFF12233A) : AppTheme.white,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(
+          color: isDark ? const Color(0xFF24344B) : AppTheme.lightGreyBorder,
+        ),
+        boxShadow: [
+          if (!isDark)
+            BoxShadow(
+              color: AppTheme.navyDark.withValues(alpha: 0.04),
+              blurRadius: 10,
+              offset: const Offset(0, 3),
+            ),
+        ],
+      ),
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(18),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: isDark
+                        ? const Color(0xFF1E3A5F)
+                        : AppTheme.navyTint,
+                    borderRadius: BorderRadius.circular(13),
+                  ),
+                  child: Icon(
+                    icon,
+                    color: isDark
+                        ? const Color(0xFF93C5FD)
+                        : AppTheme.navyPrimary,
+                    size: 22,
+                  ),
                 ),
-                child: Icon(icon, color: color, size: 22),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                label,
-                textAlign: TextAlign.center,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: theme.textTheme.labelSmall?.copyWith(
-                  fontWeight: FontWeight.w700,
+                const SizedBox(height: 8),
+                Text(
+                  label,
+                  textAlign: TextAlign.center,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.labelMedium?.copyWith(
+                    fontWeight: FontWeight.w800,
+                  ),
                 ),
-              ),
-            ],
+                const SizedBox(height: 2),
+                Text(
+                  subtitle,
+                  textAlign: TextAlign.center,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                    fontSize: 10.5,
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),

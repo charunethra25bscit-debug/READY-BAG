@@ -48,12 +48,12 @@ class _GuidesScreenState extends State<GuidesScreen> {
     return Column(
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
           child: TextField(
             controller: _searchController,
             onChanged: (value) => setState(() => _query = value.trim()),
             decoration: InputDecoration(
-              hintText: 'Search disasters (e.g. earthquake, flood)...',
+              hintText: 'Search disasters (earthquake, flood, fire)...',
               prefixIcon: const Icon(Icons.search_rounded),
               suffixIcon: _query.isNotEmpty
                   ? IconButton(
@@ -64,10 +64,6 @@ class _GuidesScreenState extends State<GuidesScreen> {
                       },
                     )
                   : null,
-              contentPadding: const EdgeInsets.symmetric(
-                horizontal: 14,
-                vertical: 12,
-              ),
             ),
           ),
         ),
@@ -95,8 +91,8 @@ class _GuidesScreenState extends State<GuidesScreen> {
                     Icons.bookmark_rounded,
                     size: 16,
                     color: _bookmarkedOnly
-                        ? theme.colorScheme.onSecondaryContainer
-                        : theme.colorScheme.onSurfaceVariant,
+                        ? Colors.white
+                        : theme.colorScheme.primary,
                   ),
                   label: const Text('Saved'),
                   selected: _bookmarkedOnly,
@@ -117,7 +113,7 @@ class _GuidesScreenState extends State<GuidesScreen> {
             ],
           ),
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 10),
         Expanded(
           child: filtered.isEmpty
               ? Center(
@@ -135,7 +131,7 @@ class _GuidesScreenState extends State<GuidesScreen> {
                         Text(
                           'No matching guides found',
                           style: theme.textTheme.titleMedium?.copyWith(
-                            fontWeight: FontWeight.w700,
+                            fontWeight: FontWeight.w800,
                           ),
                         ),
                         const SizedBox(height: 4),
@@ -147,22 +143,59 @@ class _GuidesScreenState extends State<GuidesScreen> {
                     ),
                   ),
                 )
-              : ListView.separated(
-                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
-                  itemCount: filtered.length,
-                  separatorBuilder: (_, _) => const SizedBox(height: 10),
-                  itemBuilder: (context, index) {
-                    final guide = filtered[index];
-                    return DisasterCard(
-                      guide: guide,
-                      completedSteps: state.completedStepsForGuide(guide),
-                      isBookmarked: state.isBookmarked(guide.id),
-                      onToggleBookmark: () => state.toggleBookmark(guide.id),
-                      onTap: () {
-                        Navigator.of(context).push(
-                          MaterialPageRoute(
-                            builder: (_) => DisasterDetailScreen(guide: guide),
-                          ),
+              : LayoutBuilder(
+                  builder: (context, constraints) {
+                    if (constraints.maxWidth >= 620) {
+                      return GridView.builder(
+                        padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+                        gridDelegate:
+                            const SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount: 2,
+                          mainAxisSpacing: 12,
+                          crossAxisSpacing: 12,
+                          mainAxisExtent: 132,
+                        ),
+                        itemCount: filtered.length,
+                        itemBuilder: (context, index) {
+                          final guide = filtered[index];
+                          return DisasterCard(
+                            guide: guide,
+                            completedSteps: state.completedStepsForGuide(guide),
+                            isBookmarked: state.isBookmarked(guide.id),
+                            onToggleBookmark: () =>
+                                state.toggleBookmark(guide.id),
+                            onTap: () {
+                              Navigator.of(context).push(
+                                MaterialPageRoute(
+                                  builder: (_) =>
+                                      DisasterDetailScreen(guide: guide),
+                                ),
+                              );
+                            },
+                          );
+                        },
+                      );
+                    }
+                    return ListView.separated(
+                      padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+                      itemCount: filtered.length,
+                      separatorBuilder: (_, _) => const SizedBox(height: 10),
+                      itemBuilder: (context, index) {
+                        final guide = filtered[index];
+                        return DisasterCard(
+                          guide: guide,
+                          completedSteps: state.completedStepsForGuide(guide),
+                          isBookmarked: state.isBookmarked(guide.id),
+                          onToggleBookmark: () =>
+                              state.toggleBookmark(guide.id),
+                          onTap: () {
+                            Navigator.of(context).push(
+                              MaterialPageRoute(
+                                builder: (_) =>
+                                    DisasterDetailScreen(guide: guide),
+                              ),
+                            );
+                          },
                         );
                       },
                     );
