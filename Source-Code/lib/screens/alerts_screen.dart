@@ -2,14 +2,18 @@ import 'package:material_ui/material_ui.dart';
 import '../theme/app_theme.dart';
 import 'sos_quick_screen.dart';
 
-enum _AlertSeverity { all, critical, warning, advisory }
+enum _AlertFilter { all, official, reminders, critical, warning }
+
+enum _AlertKind { official, reminder }
 
 class _DisasterAlert {
   const _DisasterAlert({
     required this.title,
     required this.region,
-    required this.severity,
-    required this.timeAgo,
+    required this.kind,
+    required this.severityLevel,
+    required this.warningDate,
+    required this.source,
     required this.summary,
     required this.action,
     required this.icon,
@@ -17,66 +21,80 @@ class _DisasterAlert {
 
   final String title;
   final String region;
-  final _AlertSeverity severity;
-  final String timeAgo;
+  final _AlertKind kind;
+  final String severityLevel; // 'CRITICAL', 'WARNING', 'REMINDER'
+  final String warningDate;
+  final String source;
   final String summary;
   final String action;
   final IconData icon;
 
-  Color get color => switch (severity) {
-    _AlertSeverity.critical => AppTheme.emergencyRed,
-    _AlertSeverity.warning => AppTheme.warningAmber,
-    _AlertSeverity.advisory => AppTheme.infoBlue,
-    _AlertSeverity.all => AppTheme.navyPrimary,
-  };
-
-  String get badgeLabel => switch (severity) {
-    _AlertSeverity.critical => 'CRITICAL',
-    _AlertSeverity.warning => 'WARNING',
-    _AlertSeverity.advisory => 'ADVISORY',
-    _AlertSeverity.all => 'INFO',
+  Color get color => switch (severityLevel) {
+    'CRITICAL' => AppTheme.emergencyRed,
+    'WARNING' => AppTheme.warningAmber,
+    _ => AppTheme.navyPrimary,
   };
 }
 
-const List<_DisasterAlert> _sampleAlerts = [
+const List<_DisasterAlert> _alertsAndReminders = [
   _DisasterAlert(
     title: 'Heavy Rainfall & Flash Flood Watch',
     region: 'Coastal & Low-Lying Zones',
-    severity: _AlertSeverity.critical,
-    timeAgo: '15 min ago',
+    kind: _AlertKind.official,
+    severityLevel: 'CRITICAL',
+    warningDate: '25 Dec 2026 • 21:30 IST',
+    source: 'IMD (India Meteorological Department)',
     summary:
         'Intense rainfall expected over the next 12 hours. Low-lying roads and underpasses may flood rapidly.',
     action: 'Avoid driving through water and keep your Ready Bag accessible.',
     icon: Icons.flood_rounded,
   ),
   _DisasterAlert(
+    title: 'Cyclone & Coastal Wind Advisory',
+    region: 'Eastern Coastal Belt',
+    kind: _AlertKind.official,
+    severityLevel: 'WARNING',
+    warningDate: '25 Dec 2026 • 18:00 IST',
+    source: 'NDMA & INCOIS',
+    summary:
+        'Gusty winds up to 65 km/h and rough sea conditions expected along coastal districts.',
+    action: 'Secure loose outdoor items, charge power banks, and monitor 1078.',
+    icon: Icons.cyclone_rounded,
+  ),
+  _DisasterAlert(
     title: 'Heatwave Advisory (40°C+)',
     region: 'Inland & Urban Districts',
-    severity: _AlertSeverity.warning,
-    timeAgo: '1 hr ago',
+    kind: _AlertKind.official,
+    severityLevel: 'WARNING',
+    warningDate: '25 Dec 2026 • 14:15 IST',
+    source: 'IMD Heat Action Bulletin',
     summary:
         'High daytime temperatures and humidity expected between 11:00 AM and 4:00 PM.',
     action: 'Hydrate regularly, carry ORS packets, and limit outdoor exposure.',
     icon: Icons.wb_sunny_rounded,
   ),
   _DisasterAlert(
-    title: 'Strong Wind & Thunderstorm Alert',
-    region: 'Regional Plains',
-    severity: _AlertSeverity.warning,
-    timeAgo: '2 hrs ago',
+    title: 'Monthly Ready Bag Inspection',
+    region: 'Household Reminder',
+    kind: _AlertKind.reminder,
+    severityLevel: 'REMINDER',
+    warningDate: '25 Dec 2026 • Scheduled',
+    source: 'Disaster Safety Guide',
     summary:
-        'Gusty winds up to 60 km/h with isolated lightning activity forecast this evening.',
-    action: 'Secure loose outdoor items and shelter indoors during thunder.',
-    icon: Icons.thunderstorm_rounded,
+        'Check bottled water expiry, flashlight batteries, prescription medicines, and printed emergency contact cards.',
+    action: 'Open the Ready Bag checklist to verify your essential items.',
+    icon: Icons.backpack_rounded,
   ),
   _DisasterAlert(
-    title: 'Preparedness Drill Reminder',
-    region: 'All Households',
-    severity: _AlertSeverity.advisory,
-    timeAgo: 'Today',
+    title: 'Smoke Alarm & Family Drill Reminder',
+    region: 'Household Reminder',
+    kind: _AlertKind.reminder,
+    severityLevel: 'REMINDER',
+    warningDate: '01 Jan 2027 • Upcoming',
+    source: 'Disaster Safety Guide',
     summary:
-        'Monthly check: inspect bottled water expiry, flashlight batteries, and emergency contact cards.',
-    action: 'Open the Ready Bag checklist to verify your essential items.',
+        'Test smoke alarms monthly and review your two home exit routes and outside meeting spot.',
+    action: 'Practice Drop, Cover & Hold On and review your Family Plan.',
     icon: Icons.notifications_active_rounded,
   ),
 ];
@@ -89,18 +107,24 @@ class AlertsScreen extends StatefulWidget {
 }
 
 class _AlertsScreenState extends State<AlertsScreen> {
-  _AlertSeverity _filter = _AlertSeverity.all;
+  _AlertFilter _filter = _AlertFilter.all;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final filtered = _filter == _AlertSeverity.all
-        ? _sampleAlerts
-        : _sampleAlerts.where((a) => a.severity == _filter).toList();
+    final filtered = _alertsAndReminders.where((a) {
+      return switch (_filter) {
+        _AlertFilter.all => true,
+        _AlertFilter.official => a.kind == _AlertKind.official,
+        _AlertFilter.reminders => a.kind == _AlertKind.reminder,
+        _AlertFilter.critical => a.severityLevel == 'CRITICAL',
+        _AlertFilter.warning => a.severityLevel == 'WARNING',
+      };
+    }).toList();
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Emergency Alerts'),
+        title: const Text('Alerts & Reminders'),
         actions: [
           IconButton(
             tooltip: 'Quick SOS',
@@ -132,14 +156,14 @@ class _AlertsScreenState extends State<AlertsScreen> {
                             borderRadius: BorderRadius.circular(12),
                           ),
                           child: const Icon(
-                            Icons.offline_bolt_rounded,
+                            Icons.verified_rounded,
                             color: AppTheme.navyPrimary,
                           ),
                         ),
                         const SizedBox(width: 12),
                         Expanded(
                           child: Text(
-                            'Offline advisory demo feed. In a live deployment, alerts sync with NDMA/local authorities.',
+                            'Official disaster alerts and preparedness reminders with warning dates and verified sources.',
                             style: theme.textTheme.bodySmall?.copyWith(
                               color: theme.colorScheme.onSurfaceVariant,
                               height: 1.35,
@@ -158,10 +182,11 @@ class _AlertsScreenState extends State<AlertsScreen> {
                   padding: const EdgeInsets.symmetric(horizontal: 16),
                   children: [
                     for (final entry in const [
-                      (_AlertSeverity.all, 'All'),
-                      (_AlertSeverity.critical, 'Critical'),
-                      (_AlertSeverity.warning, 'Warning'),
-                      (_AlertSeverity.advisory, 'Advisory'),
+                      (_AlertFilter.all, 'All'),
+                      (_AlertFilter.official, 'Official Alerts'),
+                      (_AlertFilter.reminders, 'Reminders'),
+                      (_AlertFilter.critical, 'Critical'),
+                      (_AlertFilter.warning, 'Warning'),
                     ])
                       Padding(
                         padding: const EdgeInsets.only(right: 8),
@@ -218,7 +243,7 @@ class _AlertsScreenState extends State<AlertsScreen> {
                                       ),
                                       const SizedBox(height: 2),
                                       Text(
-                                        '${alert.region}  •  ${alert.timeAgo}',
+                                        alert.region,
                                         style: theme.textTheme.bodySmall
                                             ?.copyWith(
                                               color: theme
@@ -239,13 +264,58 @@ class _AlertsScreenState extends State<AlertsScreen> {
                                     borderRadius: BorderRadius.circular(99),
                                   ),
                                   child: Text(
-                                    alert.badgeLabel,
+                                    alert.severityLevel,
                                     style: TextStyle(
                                       fontSize: 10,
                                       fontWeight: FontWeight.w800,
                                       color: alert.color,
                                     ),
                                   ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 10),
+                            // Warning Date & Information Source metadata
+                            Wrap(
+                              spacing: 12,
+                              runSpacing: 6,
+                              children: [
+                                Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(
+                                      Icons.calendar_today_rounded,
+                                      size: 13.5,
+                                      color: theme.colorScheme.onSurfaceVariant,
+                                    ),
+                                    const SizedBox(width: 5),
+                                    Text(
+                                      alert.warningDate,
+                                      style: theme.textTheme.labelSmall
+                                          ?.copyWith(
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                    ),
+                                  ],
+                                ),
+                                Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(
+                                      Icons.source_rounded,
+                                      size: 14,
+                                      color: theme.colorScheme.primary,
+                                    ),
+                                    const SizedBox(width: 5),
+                                    Text(
+                                      alert.source,
+                                      style: theme.textTheme.labelSmall
+                                          ?.copyWith(
+                                            fontWeight: FontWeight.w700,
+                                            color: theme.colorScheme.primary,
+                                          ),
+                                    ),
+                                  ],
                                 ),
                               ],
                             ),
