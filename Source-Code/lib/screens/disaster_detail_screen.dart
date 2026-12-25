@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import '../models/disaster_guide.dart';
 import '../state/app_state.dart';
 import '../theme/app_theme.dart';
+import '../widgets/disaster_illustration.dart';
 
 class DisasterDetailScreen extends StatelessWidget {
   const DisasterDetailScreen({super.key, required this.guide});
@@ -122,6 +123,8 @@ class _OverviewTab extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
+        DisasterIllustration(guide: guide),
+        const SizedBox(height: 14),
         Card(
           child: Padding(
             padding: const EdgeInsets.all(16),
