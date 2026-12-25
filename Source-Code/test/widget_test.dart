@@ -160,31 +160,42 @@ void main() {
         await state.login(email: 'aarav@example.com', password: 'NewPass456'),
         isTrue,
       );
+    },
+  );
 
-      // Verify per-user record isolation
+  test(
+    'Database keeps user accounts, checklist, quiz, and learning progress separate',
+    () async {
+      final state = AppState();
+      await state.init();
+
+      // User 1 registers and records progress
+      await state.registerUser(
+        name: 'User One',
+        email: 'one@example.com',
+        phone: '9876543210',
+        password: 'Password1',
+      );
       await state.toggleKitItem(state.kitItems.first.id);
-      await state.recordQuizScore(7);
       await state.toggleGuideStep('earthquake:before:0');
+      await state.recordQuizScore(7);
       expect(state.packedKitCount, 1);
       expect(state.bestQuizScore, 7);
       expect(state.isGuideStepDone('earthquake:before:0'), isTrue);
 
-      // Register a second user and confirm their records start fresh
+      // User 2 registers: should have clean separate records
       await state.registerUser(
-        name: 'Meera Nair',
-        email: 'meera@example.com',
-        phone: '9123456789',
-        password: 'MeeraPass1',
+        name: 'User Two',
+        email: 'two@example.com',
+        phone: '9876500000',
+        password: 'Password2',
       );
       expect(state.packedKitCount, 0);
       expect(state.bestQuizScore, 0);
       expect(state.isGuideStepDone('earthquake:before:0'), isFalse);
 
-      // Log back in as first user and confirm their records are preserved
-      expect(
-        await state.login(email: 'aarav@example.com', password: 'NewPass456'),
-        isTrue,
-      );
+      // Switching back to User 1 restores User 1's records
+      await state.login(email: 'one@example.com', password: 'Password1');
       expect(state.packedKitCount, 1);
       expect(state.bestQuizScore, 7);
       expect(state.isGuideStepDone('earthquake:before:0'), isTrue);

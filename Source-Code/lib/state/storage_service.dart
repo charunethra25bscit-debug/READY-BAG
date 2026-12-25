@@ -4,21 +4,80 @@ import '../models/emergency_contact.dart';
 import '../models/family_plan.dart';
 import '../models/kit_item.dart';
 
-/// Local persistent database storing user accounts and per-user isolated
-/// records (checklist progress, quiz results, learning progress, contacts,
-/// and family plans) across Android and Web.
+class UserRecordData {
+  const UserRecordData({
+    this.kitItems,
+    this.bookmarkedGuides = const {'earthquake', 'flood'},
+    this.completedGuideSteps = const {},
+    this.personalContacts = const [],
+    this.familyPlan = const FamilyPlan(),
+    this.bestQuizScore = 0,
+    this.quizHistory = const [],
+  });
+
+  final List<KitItem>? kitItems;
+  final Set<String> bookmarkedGuides;
+  final Set<String> completedGuideSteps;
+  final List<EmergencyContact> personalContacts;
+  final FamilyPlan familyPlan;
+  final int bestQuizScore;
+  final List<Map<String, dynamic>> quizHistory;
+
+  Map<String, dynamic> toJson() => {
+    'kitItems': kitItems?.map((e) => e.toJson()).toList(),
+    'bookmarkedGuides': bookmarkedGuides.toList(),
+    'completedGuideSteps': completedGuideSteps.toList(),
+    'personalContacts': personalContacts.map((e) => e.toJson()).toList(),
+    'familyPlan': familyPlan.toJson(),
+    'bestQuizScore': bestQuizScore,
+    'quizHistory': quizHistory,
+  };
+
+  factory UserRecordData.fromJson(Map<String, dynamic> json) {
+    final rawKit = json['kitItems'] as List<dynamic>?;
+    final rawBookmarks = json['bookmarkedGuides'] as List<dynamic>?;
+    final rawSteps = json['completedGuideSteps'] as List<dynamic>?;
+    final rawContacts = json['personalContacts'] as List<dynamic>?;
+    final rawPlan = json['familyPlan'] as Map<String, dynamic>?;
+    final rawHistory = json['quizHistory'] as List<dynamic>?;
+
+    return UserRecordData(
+      kitItems: rawKit
+          ?.map((e) => KitItem.fromJson(e as Map<String, dynamic>))
+          .toList(),
+      bookmarkedGuides: rawBookmarks != null
+          ? rawBookmarks.map((e) => e.toString()).toSet()
+          : const {'earthquake', 'flood'},
+      completedGuideSteps: rawSteps != null
+          ? rawSteps.map((e) => e.toString()).toSet()
+          : const {},
+      personalContacts: rawContacts != null
+          ? rawContacts
+                .map((e) => EmergencyContact.fromJson(e as Map<String, dynamic>))
+                .toList()
+          : const [],
+      familyPlan: rawPlan != null
+          ? FamilyPlan.fromJson(rawPlan)
+          : const FamilyPlan(),
+      bestQuizScore: json['bestQuizScore'] as int? ?? 0,
+      quizHistory: rawHistory != null
+          ? rawHistory.map((e) => Map<String, dynamic>.from(e as Map)).toList()
+          : const [],
+    );
+  }
+}
+
 class StorageService {
   static const _keyThemeMode = 'dsg_theme_mode';
   static const _keyUsersTable = 'dsg_db_users';
-  static const _keyActiveUser = 'dsg_db_active_user';
+  static const _keyActiveUserId = 'dsg_db_active_user_id';
+  static const _recordPrefix = 'dsg_db_records_';
 
   SharedPreferences? _prefs;
 
   Future<SharedPreferences> _getPrefs() async {
     return _prefs ??= await SharedPreferences.getInstance();
   }
-
-  String _scopeKey(String base, String userKey) => '${base}_$userKey';
 
   Future<String?> loadThemeMode() async {
     final prefs = await _getPrefs();
@@ -30,135 +89,51 @@ class StorageService {
     await prefs.setString(_keyThemeMode, mode);
   }
 
-  // --- User Accounts Table ---
-
-  Future<Map<String, Map<String, String>>> loadUsers() async {
+  /// Loads all registered user accounts keyed by normalized email.
+  Future<Map<String, Map<String, String>>> loadUsersTable() async {
     final prefs = await _getPrefs();
     final raw = prefs.getString(_keyUsersTable);
     if (raw == null || raw.isEmpty) return {};
     final decoded = jsonDecode(raw) as Map<String, dynamic>;
     return decoded.map(
-      (email, data) => MapEntry(
-        email,
-        (data as Map<String, dynamic>).map(
-          (k, v) => MapEntry(k, v.toString()),
-        ),
+      (userId, data) => MapEntry(
+        userId,
+        Map<String, String>.from(data as Map<String, dynamic>),
       ),
     );
   }
 
-  Future<void> saveUsers(Map<String, Map<String, String>> users) async {
+  Future<void> saveUsersTable(Map<String, Map<String, String>> users) async {
     final prefs = await _getPrefs();
     await prefs.setString(_keyUsersTable, jsonEncode(users));
   }
 
-  Future<String?> loadActiveUserEmail() async {
+  Future<String?> loadActiveUserId() async {
     final prefs = await _getPrefs();
-    return prefs.getString(_keyActiveUser);
+    return prefs.getString(_keyActiveUserId);
   }
 
-  Future<void> saveActiveUserEmail(String? email) async {
+  Future<void> saveActiveUserId(String? userId) async {
     final prefs = await _getPrefs();
-    if (email == null) {
-      await prefs.remove(_keyActiveUser);
+    if (userId == null) {
+      await prefs.remove(_keyActiveUserId);
     } else {
-      await prefs.setString(_keyActiveUser, email);
+      await prefs.setString(_keyActiveUserId, userId);
     }
   }
 
-  // --- Per-User Isolated Records ---
-
-  Future<List<KitItem>?> loadKitItems(String userKey) async {
+  /// Loads an isolated per-user record (checklist, quiz results, learning progress).
+  Future<UserRecordData> loadUserRecord(String userId) async {
     final prefs = await _getPrefs();
-    final raw = prefs.getString(_scopeKey('dsg_db_kit', userKey));
-    if (raw == null || raw.isEmpty) return null;
-    final list = jsonDecode(raw) as List<dynamic>;
-    return list
-        .map((e) => KitItem.fromJson(e as Map<String, dynamic>))
-        .toList();
+    final raw = prefs.getString('$_recordPrefix$userId');
+    if (raw == null || raw.isEmpty) return const UserRecordData();
+    return UserRecordData.fromJson(jsonDecode(raw) as Map<String, dynamic>);
   }
 
-  Future<void> saveKitItems(String userKey, List<KitItem> items) async {
+  /// Saves an isolated per-user record.
+  Future<void> saveUserRecord(String userId, UserRecordData record) async {
     final prefs = await _getPrefs();
-    final raw = jsonEncode(items.map((e) => e.toJson()).toList());
-    await prefs.setString(_scopeKey('dsg_db_kit', userKey), raw);
-  }
-
-  Future<Set<String>> loadBookmarks(String userKey) async {
-    final prefs = await _getPrefs();
-    return (prefs.getStringList(_scopeKey('dsg_db_bookmarks', userKey)) ??
-            const [])
-        .toSet();
-  }
-
-  Future<void> saveBookmarks(String userKey, Set<String> bookmarks) async {
-    final prefs = await _getPrefs();
-    await prefs.setStringList(
-      _scopeKey('dsg_db_bookmarks', userKey),
-      bookmarks.toList(),
-    );
-  }
-
-  Future<Set<String>> loadCompletedGuideSteps(String userKey) async {
-    final prefs = await _getPrefs();
-    return (prefs.getStringList(_scopeKey('dsg_db_learning', userKey)) ??
-            const [])
-        .toSet();
-  }
-
-  Future<void> saveCompletedGuideSteps(
-    String userKey,
-    Set<String> steps,
-  ) async {
-    final prefs = await _getPrefs();
-    await prefs.setStringList(
-      _scopeKey('dsg_db_learning', userKey),
-      steps.toList(),
-    );
-  }
-
-  Future<List<EmergencyContact>> loadPersonalContacts(String userKey) async {
-    final prefs = await _getPrefs();
-    final raw = prefs.getString(_scopeKey('dsg_db_contacts', userKey));
-    if (raw == null || raw.isEmpty) return [];
-    final list = jsonDecode(raw) as List<dynamic>;
-    return list
-        .map((e) => EmergencyContact.fromJson(e as Map<String, dynamic>))
-        .toList();
-  }
-
-  Future<void> savePersonalContacts(
-    String userKey,
-    List<EmergencyContact> contacts,
-  ) async {
-    final prefs = await _getPrefs();
-    final raw = jsonEncode(contacts.map((e) => e.toJson()).toList());
-    await prefs.setString(_scopeKey('dsg_db_contacts', userKey), raw);
-  }
-
-  Future<FamilyPlan> loadFamilyPlan(String userKey) async {
-    final prefs = await _getPrefs();
-    final raw = prefs.getString(_scopeKey('dsg_db_plan', userKey));
-    if (raw == null || raw.isEmpty) return const FamilyPlan();
-    return FamilyPlan.fromJson(jsonDecode(raw) as Map<String, dynamic>);
-  }
-
-  Future<void> saveFamilyPlan(String userKey, FamilyPlan plan) async {
-    final prefs = await _getPrefs();
-    await prefs.setString(
-      _scopeKey('dsg_db_plan', userKey),
-      jsonEncode(plan.toJson()),
-    );
-  }
-
-  Future<int> loadBestQuizScore(String userKey) async {
-    final prefs = await _getPrefs();
-    return prefs.getInt(_scopeKey('dsg_db_quiz_best', userKey)) ?? 0;
-  }
-
-  Future<void> saveBestQuizScore(String userKey, int score) async {
-    final prefs = await _getPrefs();
-    await prefs.setInt(_scopeKey('dsg_db_quiz_best', userKey), score);
+    await prefs.setString('$_recordPrefix$userId', jsonEncode(record.toJson()));
   }
 
   Future<void> clearAll() async {
