@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../models/emergency_contact.dart';
 import '../models/family_plan.dart';
 import '../state/app_state.dart';
@@ -17,6 +18,14 @@ class ContactsScreen extends StatelessWidget {
         duration: const Duration(seconds: 2),
       ),
     );
+  }
+
+  Future<void> _callNumber(BuildContext context, EmergencyContact contact) async {
+    final uri = Uri(scheme: 'tel', path: contact.phone.replaceAll(' ', ''));
+    final launched = await launchUrl(uri);
+    if (!launched && context.mounted) {
+      await _copyNumber(context, contact);
+    }
   }
 
   Future<void> _showAddContactDialog(BuildContext context) async {
@@ -213,6 +222,73 @@ class ContactsScreen extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 88),
         children: [
+          // Highlighted 112 India National Emergency Card
+          Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(20),
+              gradient: const LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [Color(0xFF991B1B), AppTheme.emergencyRed],
+              ),
+            ),
+            child: Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.18),
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: const Icon(
+                    Icons.emergency_rounded,
+                    color: Colors.white,
+                    size: 28,
+                  ),
+                ),
+                const SizedBox(width: 14),
+                const Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'India Emergency: 112',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 17,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      SizedBox(height: 2),
+                      Text(
+                        '24x7 Police, Fire, Ambulance & Disaster Rescue',
+                        style: TextStyle(
+                          color: Color(0xFFFEE2E2),
+                          fontSize: 12,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                FilledButton.icon(
+                  onPressed: () =>
+                      _callNumber(context, state.systemContacts.first),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: Colors.white,
+                    foregroundColor: AppTheme.emergencyRed,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 10,
+                    ),
+                  ),
+                  icon: const Icon(Icons.call_rounded, size: 18),
+                  label: const Text('Call 112'),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
           // Family Emergency Plan summary card
           Card(
             child: Padding(
@@ -282,6 +358,7 @@ class ContactsScreen extends StatelessWidget {
                 for (var i = 0; i < state.systemContacts.length; i++) ...[
                   _ContactTile(
                     contact: state.systemContacts[i],
+                    onCall: () => _callNumber(context, state.systemContacts[i]),
                     onCopy: () => _copyNumber(context, state.systemContacts[i]),
                   ),
                   if (i < state.systemContacts.length - 1)
@@ -336,6 +413,8 @@ class ContactsScreen extends StatelessWidget {
                   for (var i = 0; i < state.personalContacts.length; i++) ...[
                     _ContactTile(
                       contact: state.personalContacts[i],
+                      onCall: () =>
+                          _callNumber(context, state.personalContacts[i]),
                       onCopy: () =>
                           _copyNumber(context, state.personalContacts[i]),
                       onDelete: () => state.deletePersonalContact(
@@ -399,11 +478,13 @@ class _PlanLine extends StatelessWidget {
 class _ContactTile extends StatelessWidget {
   const _ContactTile({
     required this.contact,
+    required this.onCall,
     required this.onCopy,
     this.onDelete,
   });
 
   final EmergencyContact contact;
+  final VoidCallback onCall;
   final VoidCallback onCopy;
   final VoidCallback? onDelete;
 
@@ -436,8 +517,19 @@ class _ContactTile extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           IconButton(
+            tooltip: 'Quick call ${contact.phone}',
+            icon: Icon(
+              Icons.call_rounded,
+              size: 20,
+              color: contact.isSystem
+                  ? AppTheme.emergencyRed
+                  : theme.colorScheme.primary,
+            ),
+            onPressed: onCall,
+          ),
+          IconButton(
             tooltip: 'Copy number',
-            icon: const Icon(Icons.copy_rounded, size: 20),
+            icon: const Icon(Icons.copy_rounded, size: 19),
             onPressed: onCopy,
           ),
           if (onDelete != null)

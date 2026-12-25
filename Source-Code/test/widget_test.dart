@@ -97,8 +97,9 @@ void main() {
       // Navigate to Contacts tab
       await tester.tap(find.text('Contacts'));
       await tester.pumpAndSettle();
+      expect(find.text('India Emergency: 112'), findsOneWidget);
       expect(find.text('Family Emergency Plan'), findsOneWidget);
-      expect(find.text('National Emergency'), findsOneWidget);
+      expect(find.text('National Emergency (ERSS)'), findsOneWidget);
     },
   );
 
