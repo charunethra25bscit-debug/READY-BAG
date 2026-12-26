@@ -35,4 +35,4 @@ Disaster Safety Guide is a mobile application that helps users prepare for emerg
 - Android Studio
 - Firebase / Database Integration
 - Visual Studio Code
--
+
