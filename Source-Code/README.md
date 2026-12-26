@@ -1,17 +1,36 @@
-# disaster_safety_guide
+# Disaster Safety Guide
 
-A new Flutter project.
+**Application ID:** 252630823
+**Developer:** Charu nethra AR
+**Domain:** Bagora — Disaster Management
 
-## Getting Started
+## 1. Overview
+Disaster Safety Guide is a mobile application that helps users prepare for emergencies, understand disasters, and follow essential safety procedures.
 
-This project is a starting point for a Flutter application.
+## 2. Application Features
+- Emergency Bag Preparation and Checklist
+- Disaster Awareness (Floods, Earthquakes, Cyclones, Fires and Landslides)
+- Before, During and After Safety Guidelines
+- Indian Emergency Contacts (112)
+- Emergency Alerts and Notifications
+- Learning Center and Quiz Module
 
-A few resources to get you started if this is your first Flutter project:
+## 3. End Users
+- Individuals and Households
+- Community Volunteers
+- Students and Learners
+- Disaster Management Awareness Groups
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+## 4. Technical Flow
+1. **User Registration & Login:** Secure user access.
+2. **Disaster Awareness:** Learn about different disasters.
+3. **Emergency Bag Management:** Prepare and track essential items.
+4. **Learning & Progress:** Complete quizzes and track preparedness.
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+## Technologies Used
+- Flutter
+- Dart
+- Android Studio
+- Firebase / Database Integration
+- Visual Studio Code
+-
