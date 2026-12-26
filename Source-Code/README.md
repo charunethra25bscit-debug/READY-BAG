@@ -1,9 +1,7 @@
 # Disaster Safety Guide
 
 **Application ID:** 252630823
-
 **Developer:** Charu nethra AR
-
 **Domain:** Bagora — Disaster Management
 
 ## 1. Overview
